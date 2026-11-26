@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying manuscript and this repository."
+title: "Highly Scalable Influence Maximization: All Marginal Gain Estimates for the Cost of One"
+authors:
+  - family-names: "Požar"
+    given-names: "Matic"
+    affiliation: "UP FAMNIT, University of Primorska"
+repository-code: "https://github.com/Matic054/Scalable-Influence-Maximization"
+license: MIT
+type: software

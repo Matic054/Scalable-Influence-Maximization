@@ -1,0 +1,5 @@
+{
+  "source_revision": "375535eb51a0de0cd8e0994e814e03fcf43605f3",
+  "source_layout": "paper_benchmark/",
+  "note": "Allowlisted standalone source snapshot. Core numerical implementations preserved. Public documentation and CI adapted; private repository history excluded."
+}

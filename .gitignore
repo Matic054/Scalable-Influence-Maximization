@@ -1,0 +1,17 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+*.nbc
+*.nbi
+/data/
+/third_party/
+/smoke_output/
+/native_rr_audit_tmp/
+/audits/native_rr_probe
+/new_run/
+/release_results/
+/reproduced_paper/
+/results/analysis/
+/results/provenance/
+/results/validation/

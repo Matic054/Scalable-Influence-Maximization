@@ -1,0 +1,130 @@
+{
+  "master_seed": 20261026,
+  "graph_groups": [
+    {
+      "kind": "real",
+      "names": [
+        "WikiVote",
+        "Enron",
+        "Epinions",
+        "Slashdot",
+        "CondMat",
+        "citHepTh"
+      ],
+      "models": [
+        "heterogeneous"
+      ],
+      "lambdas": [
+        1.2
+      ],
+      "budgets": [
+        20,
+        50,
+        100,
+        200
+      ]
+    },
+    {
+      "kind": "real",
+      "names": [
+        "YouTube"
+      ],
+      "models": [
+        "heterogeneous"
+      ],
+      "lambdas": [
+        1.2
+      ],
+      "budgets": [
+        20,
+        50,
+        100,
+        200,
+        500,
+        1000,
+        1135
+      ]
+    },
+    {
+      "kind": "real",
+      "names": [
+        "WikiTalk"
+      ],
+      "models": [
+        "heterogeneous"
+      ],
+      "lambdas": [
+        1.2
+      ],
+      "budgets": [
+        20,
+        50,
+        100,
+        200,
+        500,
+        1000,
+        2395
+      ]
+    },
+    {
+      "kind": "real",
+      "names": [
+        "Pokec"
+      ],
+      "models": [
+        "heterogeneous"
+      ],
+      "lambdas": [
+        1.2
+      ],
+      "budgets": [
+        20,
+        50,
+        100,
+        200,
+        500,
+        1000,
+        1633
+      ]
+    },
+    {
+      "kind": "real",
+      "names": [
+        "YouTube",
+        "WikiTalk",
+        "Pokec"
+      ],
+      "models": [
+        "wc"
+      ],
+      "budgets": [
+        20,
+        500
+      ]
+    }
+  ],
+  "methods": [
+    "DMP_T1_propc8_ordinary",
+    "DMP_T2_propc8_ordinary",
+    "DMP_T3_propc8_ordinary",
+    "DMP_T4_propc8_ordinary",
+    "DMP_T5_propc8_ordinary"
+  ],
+  "runtime": {
+    "data_dir": "data",
+    "native_binary": "third_party/subsim/subsim",
+    "max_rss_gib": 6,
+    "selection_timeout_seconds": 1800,
+    "max_rr_sets": 8000000,
+    "max_rr_members": 80000000,
+    "deterministic_repetitions": 3,
+    "stochastic_repetitions": 3,
+    "irie_forecast_skip_factor": 3
+  },
+  "evaluation": {
+    "batch_size": 250,
+    "batches": 40,
+    "min_trials": 10000,
+    "evaluate_capped_rr": true
+  }
+}

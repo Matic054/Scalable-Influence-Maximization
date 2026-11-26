@@ -1,0 +1,115 @@
+name: Standalone benchmark smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.py'
+      - '**.cpp'
+      - 'configs/**'
+      - requirements.txt
+      - .github/workflows/smoke.yml
+  workflow_dispatch:
+
+jobs:
+  standalone-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NUMBA_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install standalone Python requirements
+        run: python -m pip install -r requirements.txt
+      - name: Small mathematically independent tests (<=80 nodes)
+        run: python -m pytest -q -vv tests/test_pipeline.py tests/test_mc_capped_policy.py tests/test_mc_slicing.py tests/test_summary_regression.py tests/test_release_grid.py
+      - name: Verify clean allowlisted export
+        run: |
+          python release/export_public.py --out /tmp/arxiv-v1-standalone
+          cd /tmp/arxiv-v1-standalone
+          python -m pytest -q tests/test_release_grid.py
+      - name: Audit JIT compilation boundaries on each timed method
+        run: python audits/timing_warmup_probe.py
+      - name: Build original pinned SUBSIM/OPIM-C C++ implementation
+        run: |
+          git clone -q https://github.com/qtguo/subsim.git third_party/subsim
+          git -C third_party/subsim checkout -q acb095f6464c0de28950b3c14a55b303028f0743
+          python audits/patch_native_seed.py third_party/subsim
+          make -s -C third_party/subsim
+      - name: Native vanilla and SUBSIM RR distribution versus exact IC
+        run: |
+          g++ -std=c++14 -O3 -I third_party/subsim audits/native_rr_probe.cpp -o audits/native_rr_probe
+          python audits/native_rr_distribution.py --native third_party/subsim/subsim --probe audits/native_rr_probe --samples 90000
+      - name: Full standalone pipeline (prepare, select, paired MC, aggregate)
+        run: python benchmark.py all --config configs/smoke.json --out smoke_output
+      - name: Generate publication-style CSV and K-curve figures
+        run: python summarize.py --out smoke_output
+      - name: Assert outputs and print reproducible method summary
+        run: |
+          python - <<'PY'
+          import json,re
+          from pathlib import Path
+          root=Path('smoke_output')
+          manifest=json.loads((root/'manifest.json').read_text())
+          for graph in manifest['graphs']:
+              gid=graph['graph_id']
+              meta=json.loads((root/'graphs'/gid/'metadata.json').read_text())
+              assert meta['n']==80
+              for k in graph['budgets']:
+                  sel=[p for p in (root/'selections'/gid/f'K_{k}').glob('*/rep_*.json')
+                       if re.fullmatch(r'rep_[0-9]+\.json',p.name)]
+                  assert sel, (gid,k,'no selections')
+                  # Check every expected (method, repetition), not just that a
+                  # method name appears at least once in a result directory.
+                  statuses={}
+                  for method in manifest['methods']:
+                      stochastic=(method.startswith(('IMM_e','SKIM_l',
+                           'OPIMC_vanilla_e','SUBSIM_native_e')) or method=='random')
+                      reps=(manifest['runtime'].get('stochastic_repetitions',3) if
+                            stochastic else manifest['runtime'].get('deterministic_repetitions',3))
+                      for rep in range(int(reps)):
+                          p=root/'selections'/gid/f'K_{k}'/method/f'rep_{rep}.json'
+                          assert p.exists(),(gid,k,method,rep,'missing result')
+                          result=json.loads(p.read_text())
+                          assert result['method']==method and result['K']==k
+                          assert len(result['seed_set'])==k
+                          status=result['status']
+                          statuses[f'{method}/rep_{rep}']=status
+                          assert status=='complete' or (method.startswith('IMM_') and
+                              status in ('rr_member_cap','rr_set_cap',
+                                         'rss_guard_cap','time_cap')), (gid,k,method,rep,status)
+                  agg=json.loads((root/'evaluation'/gid/f'K_{k}'/'aggregate.json').read_text())
+                  assert agg['trials']==64 and agg['complete_protocol']
+                  assert all(k<=v<=80 for v in agg['influence']),(gid,k,agg['influence'])
+                  print('PAPER_SMOKE',json.dumps({'graph':graph['case']['name'],
+                      'k':k,'n':meta['n'],'m':meta['m'],'methods':statuses,
+                      'mc_trials':agg['trials'],'spreads':dict(zip(agg['labels'],agg['influence']))}),flush=True)
+          # Summaries must retain timing variability and method comparisons.
+          import csv
+          summary=root/'analysis'/'summary.csv'
+          paired=root/'analysis'/'paired_method_comparisons.csv'
+          assert summary.is_file() and paired.is_file()
+          with summary.open() as f:
+              entries=list(csv.DictReader(f))
+          assert entries and all('mean_selection_seconds' in x and
+                    'selection_runtime_iqr_seconds' in x and
+                    'status_counts' in x for x in entries)
+          with paired.open() as f:
+              comparisons=list(csv.DictReader(f))
+          assert comparisons and all('paired_mc_standard_error' in x for x in comparisons)
+          print('PAPER_SMOKE_PASS',len(manifest['graphs']),'graphs',flush=True)
+          PY
+      - name: Upload smoke results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-smoke-output
+          path: smoke_output/
+          retention-days: 7

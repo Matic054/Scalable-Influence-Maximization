@@ -1,0 +1,96 @@
+{
+  "master_seed": 20261027,
+  "runtime": {
+    "data_dir": "data",
+    "native_binary": "third_party/subsim/subsim",
+    "max_rss_gib": 10,
+    "selection_timeout_seconds": 1800,
+    "max_rr_sets": 8000000,
+    "max_rr_members": 80000000,
+    "deterministic_repetitions": 3,
+    "stochastic_repetitions": 3,
+    "irie_forecast_skip_factor": 3
+  },
+  "evaluation": {
+    "batch_size": 2500,
+    "batches": 4,
+    "min_trials": 10000,
+    "evaluate_capped_rr": false
+  },
+  "graph_groups": [
+    {
+      "kind": "synthetic",
+      "names": [
+        "ER",
+        "WS"
+      ],
+      "sizes": [
+        100000
+      ],
+      "realizations": 1,
+      "models": [
+        "heterogeneous"
+      ],
+      "lambdas": [
+        1.2
+      ],
+      "degree": 8,
+      "budgets": [
+        20,
+        200,
+        500
+      ]
+    },
+    {
+      "kind": "real",
+      "names": [
+        "Epinions"
+      ],
+      "models": [
+        "heterogeneous"
+      ],
+      "lambdas": [
+        1.2
+      ],
+      "budgets": [
+        20,
+        200
+      ]
+    },
+    {
+      "kind": "real",
+      "names": [
+        "YouTube",
+        "Pokec"
+      ],
+      "models": [
+        "heterogeneous"
+      ],
+      "lambdas": [
+        1.2
+      ],
+      "budgets": [
+        20,
+        500
+      ]
+    }
+  ],
+  "methods": [
+    "DMP_T2_propc8",
+    "DMP_T5_propc8",
+    "IPL_T3_propc8",
+    "IPL_T5_propc8",
+    "ALE_T1",
+    "ALE_T3",
+    "weighted_degree_discount",
+    "one_round_coverage",
+    "IMM_e0.1",
+    "IMM_e0.2",
+    "SKIM_l64_k64",
+    "SKIM_l128_k128",
+    "OPIMC_vanilla_e0.1",
+    "OPIMC_vanilla_e0.2",
+    "SUBSIM_native_e0.1",
+    "SUBSIM_native_e0.2"
+  ]
+}
