@@ -1,0 +1,51 @@
+name: Reproduce manuscript from archived measurements
+on:
+  push:
+    branches: [main]
+    paths:
+      - results/dmp_im_v1_complete_results.zip
+      - results/SHA256SUMS
+      - 'release/**'
+      - .github/workflows/reproduce-paper.yml
+  workflow_dispatch:
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MPLBACKEND: Agg
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check archived results availability
+        id: archive
+        run: |
+          if test -f results/dmp_im_v1_complete_results.zip; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Publication results archive not yet present; no reproduction attempted."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify archive checksum
+        if: steps.archive.outputs.present == 'true'
+        run: sha256sum -c results/SHA256SUMS
+      - name: Install analysis dependencies
+        if: steps.archive.outputs.present == 'true'
+        run: python -m pip install -r requirements.txt
+      - name: Extract and reproduce the publication
+        if: steps.archive.outputs.present == 'true'
+        run: |
+          python -m zipfile -e results/dmp_im_v1_complete_results.zip release_results
+          python release/reproduce_paper.py --data release_results --out reproduced_paper
+      - name: Archive reproduced figures and tables
+        if: steps.archive.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reproduced-manuscript
+          path: reproduced_paper/
+          if-no-files-found: error
+          retention-days: 30
